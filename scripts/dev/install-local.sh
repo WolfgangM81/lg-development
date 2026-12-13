@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-set -e
-
 # Install package from local Verdaccio registry
 # Usage: ./scripts/dev/install-local.sh lg-user-service @wolfgangm81/menu-registry
+
+set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -32,7 +32,6 @@ echo ""
 
 cd "$TARGET_DIR"
 
-# Create local .npmrc for Verdaccio
 cat > .npmrc.local << 'EOF'
 @wolfgangm81:registry=http://localhost:4873/
 @licenseguard:registry=http://localhost:4873/
@@ -52,5 +51,4 @@ docker run --rm \
 echo ""
 echo "✅ Installed successfully!"
 
-# Clean up
 rm -f .npmrc.local

@@ -10,7 +10,6 @@ source "${SCRIPT_DIR}/lib/common.sh"
 
 print_header "LG-Development Setup Wizard"
 
-# Step 1: Check prerequisites
 print_step "1/6: Checking prerequisites..."
 
 MISSING=0
@@ -33,7 +32,6 @@ fi
 
 echo ""
 
-# Step 2: Check GitHub authentication
 print_step "2/6: Checking GitHub authentication..."
 
 if ! gh auth status >/dev/null 2>&1; then
@@ -51,7 +49,6 @@ fi
 
 echo ""
 
-# Step 3: Environment configuration
 print_step "3/6: Environment Configuration"
 echo ""
 
@@ -74,11 +71,9 @@ fi
 
 echo ""
 
-# GitHub User
 GITHUB_USER_DEFAULT=$(gh api user --jq '.login' 2>/dev/null || echo "${USER}")
 ask_input "GitHub Username" "$GITHUB_USER_DEFAULT" GITHUB_USER
 
-# Database
 echo ""
 echo "━━━ Database Configuration ━━━"
 ask_input "Postgres Database Name" "licenseguard" POSTGRES_DB
@@ -93,7 +88,6 @@ if [ -z "$POSTGRES_PASSWORD" ]; then
     success "Generated password: ${POSTGRES_PASSWORD}"
 fi
 
-# Redis
 echo ""
 echo "━━━ Redis Configuration ━━━"
 info "Redis Password (leave empty to auto-generate)"
@@ -104,7 +98,6 @@ if [ -z "$REDIS_PASSWORD" ]; then
     success "Generated password: ${REDIS_PASSWORD}"
 fi
 
-# Security
 echo ""
 echo "━━━ Security Configuration ━━━"
 info "Generating secrets..."
@@ -115,7 +108,6 @@ MASTER_ENCRYPTION_KEY=$(openssl rand -base64 32)
 
 success "Secrets generated"
 
-# Proxy domains
 echo ""
 print_step "4/6: Proxy Domain Configuration"
 echo ""
@@ -144,7 +136,6 @@ fi
 
 echo ""
 
-# Write .env
 print_step "5/6: Writing .env file..."
 
 cat > .env << EOF
@@ -195,7 +186,6 @@ success ".env file created"
 
 echo ""
 
-# Verify
 print_step "6/6: Verifying setup..."
 
 if [ -f .env ]; then

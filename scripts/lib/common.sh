@@ -10,7 +10,7 @@ export YELLOW='\033[1;33m'
 export BLUE='\033[0;34m'
 export MAGENTA='\033[0;35m'
 export CYAN='\033[0;36m'
-export NC='\033[0m' # No Color
+export NC='\033[0m'
 
 # Print functions
 print_header() {

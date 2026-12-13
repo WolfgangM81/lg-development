@@ -14,7 +14,6 @@ if [ ! -d repos ]; then
     die "repos/ not found! Run 'make prepare' first"
 fi
 
-# Create Docker volume for caching
 CACHE_VOLUME="lg-dev-npm-cache"
 
 if docker volume inspect "$CACHE_VOLUME" > /dev/null 2>&1; then
@@ -34,7 +33,6 @@ for dir in repos/*/; do
     REPO=$(basename "$dir")
     print_step "Caching dependencies for $REPO"
 
-    # Install dependencies into cache volume
     if docker run --rm \
         -v "$(cd "$dir" && pwd):/app:ro" \
         -v "$CACHE_VOLUME:/cache" \

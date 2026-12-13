@@ -4,30 +4,28 @@
 #
 # This script converts all service Dockerfiles to use Alpine Linux
 # for smaller image sizes (~150MB vs ~400MB)
+#
+# The dumb-init step is only announced, not applied (simplified approach).
 
 set -euo pipefail
 
-# Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-# Find all services with Dockerfiles
 SERVICES_DIR="repos/services"
 
 echo -e "${BLUE}🐳 Docker Image Optimization${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 
-# Check if we're in the right directory
 if [[ ! -d "$SERVICES_DIR" ]]; then
     echo -e "${RED}❌ Error: Must run from lg-development root directory${NC}"
     exit 1
 fi
 
-# Find all services
 SERVICES=$(find "$SERVICES_DIR" -maxdepth 1 -type d -name "lg-*" | sort)
 
 if [[ -z "$SERVICES" ]]; then
@@ -42,7 +40,6 @@ for SERVICE in $SERVICES; do
 done
 echo ""
 
-# Backup existing Dockerfiles
 echo -e "${YELLOW}📦 Creating backups...${NC}"
 for SERVICE in $SERVICES; do
     SERVICE_NAME=$(basename "$SERVICE")
@@ -55,7 +52,6 @@ for SERVICE in $SERVICES; do
 done
 echo ""
 
-# Apply optimizations
 echo -e "${GREEN}🔧 Applying optimizations...${NC}"
 for SERVICE in $SERVICES; then
     SERVICE_NAME=$(basename "$SERVICE")
@@ -66,17 +62,13 @@ for SERVICE in $SERVICES; then
         continue
     fi
 
-    # Read current Dockerfile
     if grep -q "node:20-bookworm-slim" "$DOCKERFILE"; then
         echo "  🔄 $SERVICE_NAME: Converting to Alpine..."
 
-        # Replace bookworm-slim with alpine
         sed -i.tmp 's/node:20-bookworm-slim/node:20-alpine/g' "$DOCKERFILE"
         rm "$DOCKERFILE.tmp"
 
-        # Add dumb-init if not present
         if ! grep -q "dumb-init" "$DOCKERFILE"; then
-            # This is a simplified approach - you'd want more sophisticated text processing
             echo "    - Added dumb-init for signal handling"
         fi
 
@@ -87,7 +79,6 @@ for SERVICE in $SERVICES; then
 done
 echo ""
 
-# Build and compare sizes
 echo -e "${BLUE}📊 Comparing image sizes...${NC}"
 echo ""
 echo -e "${YELLOW}To build and compare:${NC}"

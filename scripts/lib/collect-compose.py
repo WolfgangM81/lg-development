@@ -10,6 +10,10 @@ Usage:
 
 Output:
     docker-compose.yml (in project root)
+
+Layers: 0 = infrastructure (LAYER_0_REPOS), 1 = services (everything else), 2 = frontend
+(LAYER_2_REPOS). The *_OVERRIDES / *_TEMPLATES tables keep ${VAR} references instead of
+resolved values. lg-secrets-service's own postgres is skipped (shared postgres is used).
 """
 
 import json
@@ -19,23 +23,16 @@ import sys
 from collections import OrderedDict
 from pathlib import Path
 
-# ============================================================
-# Configuration
-# ============================================================
-
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 REPOS_DIR = ROOT_DIR / "repos"
 OUTPUT_FILE = ROOT_DIR / "docker-compose.yml"
 
-# Layer ordering
 LAYER_0_REPOS = ["lg-traefik", "lg-postgres", "lg-redis", "lg-dynamodb", "lg-verdaccio"]
 LAYER_2_REPOS = ["lg-admin", "lg-management"]
 
-# Service name ordering within layers
 LAYER_0_SERVICE_ORDER = ["traefik", "postgres", "redis", "dynamodb", "verdaccio"]
 LAYER_2_SERVICE_ORDER = ["admin", "management"]
 
-# Known environment variables that should keep ${VAR} references
 ENV_VAR_TEMPLATES = {
     "NODE_ENV": "${NODE_ENV:-development}",
     "DATABASE_URL": "${DATABASE_URL}",
@@ -48,7 +45,6 @@ ENV_VAR_TEMPLATES = {
     "POSTGRES_DB": "${POSTGRES_DB:-licenseguard}",
 }
 
-# Port variable templates: (service_name, container_port) -> env_var_template
 PORT_VAR_TEMPLATES = {
     ("traefik", 80): "${TRAEFIK_HTTP_PORT:-80}",
     ("traefik", 443): "${TRAEFIK_HTTPS_PORT:-443}",
@@ -59,12 +55,10 @@ PORT_VAR_TEMPLATES = {
     ("dynamodb", 8000): "${DYNAMODB_PORT:-8000}",
 }
 
-# Command overrides to preserve variable references
 COMMAND_OVERRIDES = {
     "redis": "redis-server --requirepass ${REDIS_PASSWORD:-changeme}",
 }
 
-# Healthcheck overrides to preserve variable references
 HEALTHCHECK_OVERRIDES = {
     "redis": {
         "test": ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-changeme}", "ping"],
@@ -80,7 +74,6 @@ HEALTHCHECK_OVERRIDES = {
     },
 }
 
-# Default env vars for docker compose config resolution
 DEFAULT_ENV = {
     "POSTGRES_USER": "licenseguard",
     "POSTGRES_PASSWORD": "changeme",
@@ -102,10 +95,6 @@ DEFAULT_ENV = {
 }
 
 
-# ============================================================
-# Output helpers
-# ============================================================
-
 def info(msg):
     print(f"  {msg}")
 
@@ -122,10 +111,6 @@ def error(msg):
     print(f"  \033[31mERROR: {msg}\033[0m", file=sys.stderr)
 
 
-# ============================================================
-# Repo discovery
-# ============================================================
-
 def find_repos_with_compose():
     """Find all repos with a docker-compose.yml.
 
@@ -141,11 +126,9 @@ def find_repos_with_compose():
     for entry in sorted(REPOS_DIR.iterdir()):
         if not entry.is_dir():
             continue
-        # Flat: repo with own docker-compose.yml directly under repos/
         if (entry / "docker-compose.yml").exists():
             repos[entry.name] = entry
             continue
-        # Nested: treat as category (infrastructure/, services/, ui/, packages/)
         for sub in sorted(entry.iterdir()):
             if sub.is_dir() and (sub / "docker-compose.yml").exists():
                 repos[sub.name] = sub
@@ -179,15 +162,10 @@ def get_defined_services(repo_dir):
     return services
 
 
-# ============================================================
-# Docker compose config
-# ============================================================
-
 def build_env_for_subprocess():
     """Build environment dict for subprocess calls."""
     env = os.environ.copy()
     env.update(DEFAULT_ENV)
-    # Override with .env if it exists
     env_file = ROOT_DIR / ".env"
     if env_file.exists():
         for line in env_file.read_text().splitlines():
@@ -264,10 +242,6 @@ def get_compose_config(repo_dir, defined_services):
         return None
 
 
-# ============================================================
-# Path and value transformations
-# ============================================================
-
 def fix_path(abs_path):
     """Convert absolute path to relative path from ROOT_DIR."""
     if not os.path.isabs(abs_path):
@@ -331,23 +305,16 @@ def restore_env_vars(env_dict):
     return result
 
 
-# ============================================================
-# Service processing
-# ============================================================
-
 def process_service(service_name, svc_config, repo_name):
     """Process a single service config from JSON into our internal format."""
     result = OrderedDict()
 
-    # container_name
     if "container_name" in svc_config:
         result["container_name"] = svc_config["container_name"]
 
-    # image
     if "image" in svc_config and "build" not in svc_config:
         result["image"] = svc_config["image"]
 
-    # build
     if "build" in svc_config:
         build = svc_config["build"]
         if isinstance(build, dict):
@@ -361,11 +328,9 @@ def process_service(service_name, svc_config, repo_name):
         else:
             result["build"] = fix_path(str(build))
 
-    # user
     if "user" in svc_config:
         result["user"] = svc_config["user"]
 
-    # command (skip null/empty)
     if service_name in COMMAND_OVERRIDES:
         result["command"] = COMMAND_OVERRIDES[service_name]
     elif "command" in svc_config and svc_config["command"] is not None:
@@ -375,42 +340,34 @@ def process_service(service_name, svc_config, repo_name):
         else:
             result["command"] = cmd
 
-    # ports
     if "ports" in svc_config and svc_config["ports"]:
         result["ports"] = [port_to_short(p, service_name) for p in svc_config["ports"]]
 
-    # environment
     if "environment" in svc_config and svc_config["environment"]:
         result["environment"] = restore_env_vars(svc_config["environment"])
 
-    # volumes
     if "volumes" in svc_config and svc_config["volumes"]:
         result["volumes"] = [volume_to_short(v) for v in svc_config["volumes"]]
 
-    # depends_on (exclude stub services)
     if "depends_on" in svc_config and svc_config["depends_on"]:
         deps = OrderedDict()
         for dep_name, dep_config in sorted(svc_config["depends_on"].items()):
             if isinstance(dep_config, dict):
                 condition = dep_config.get("condition", "service_started")
-                # Only keep condition, drop other defaults
                 deps[dep_name] = {"condition": condition}
             else:
                 deps[dep_name] = {"condition": "service_started"}
         result["depends_on"] = deps
 
-    # networks
     if "networks" in svc_config:
         nets = svc_config["networks"]
         if isinstance(nets, dict):
-            # Filter to only lg-* networks
             net_list = [n for n in nets.keys() if n.startswith("lg-") or n == "default"]
             if net_list:
                 result["networks"] = net_list
         elif isinstance(nets, list):
             result["networks"] = [n for n in nets if n.startswith("lg-") or n == "default"]
 
-    # labels
     if "labels" in svc_config and svc_config["labels"]:
         labels = svc_config["labels"]
         if isinstance(labels, dict):
@@ -423,7 +380,6 @@ def process_service(service_name, svc_config, repo_name):
                     label_dict[k] = v
             result["labels"] = label_dict
 
-    # healthcheck (use override if available to preserve variable refs)
     if service_name in HEALTHCHECK_OVERRIDES:
         result["healthcheck"] = OrderedDict(HEALTHCHECK_OVERRIDES[service_name])
     elif "healthcheck" in svc_config and svc_config["healthcheck"]:
@@ -435,7 +391,6 @@ def process_service(service_name, svc_config, repo_name):
             if field in hc:
                 result["healthcheck"][field] = hc[field]
 
-    # restart
     if "restart" in svc_config and svc_config["restart"] != "no":
         result["restart"] = svc_config["restart"]
 
@@ -448,20 +403,16 @@ def handle_secrets_service(svc_config):
     - Switch networks to lg-internal/lg-public
     - Add traefik labels
     """
-    # Fix networks
     svc_config["networks"] = ["lg-internal", "lg-public"]
 
-    # Fix depends_on: add redis and traefik
     if "depends_on" not in svc_config:
         svc_config["depends_on"] = OrderedDict()
     deps = svc_config["depends_on"]
     deps["postgres"] = {"condition": "service_healthy"}
     deps["redis"] = {"condition": "service_healthy"}
     deps["traefik"] = {"condition": "service_started"}
-    # Re-sort
     svc_config["depends_on"] = OrderedDict(sorted(deps.items()))
 
-    # Fix environment
     if "environment" in svc_config:
         env = svc_config["environment"]
         env["DATABASE_URL"] = "${DATABASE_URL}"
@@ -471,10 +422,8 @@ def handle_secrets_service(svc_config):
         env["NODE_ENV"] = "${NODE_ENV:-development}"
         if "PORT" not in env:
             env["PORT"] = "3007"
-        # Re-sort
         svc_config["environment"] = OrderedDict(sorted(env.items()))
 
-    # Add traefik labels if missing
     if "labels" not in svc_config:
         svc_config["labels"] = OrderedDict()
     labels = svc_config["labels"]
@@ -488,10 +437,6 @@ def handle_secrets_service(svc_config):
     return svc_config
 
 
-# ============================================================
-# YAML generation
-# ============================================================
-
 def yaml_quote(val):
     """Quote a YAML scalar value if needed."""
     if val is None:
@@ -501,7 +446,6 @@ def yaml_quote(val):
     if not s:
         return '""'
 
-    # Check if quoting is needed
     needs_quote = False
     lower = s.lower()
     if lower in ("true", "false", "yes", "no", "null", "~", "on", "off"):
@@ -513,7 +457,6 @@ def yaml_quote(val):
     elif s.startswith("- ") or s.startswith("? "):
         needs_quote = True
 
-    # Check if it looks like a number
     try:
         float(s)
         needs_quote = True
@@ -529,7 +472,7 @@ def yaml_quote(val):
 def gen_service_yaml(name, config):
     """Generate YAML lines for a single service definition."""
     lines = []
-    ind = "    "  # 4 spaces for service properties
+    ind = "    "
 
     lines.append(f"  {name}:")
 
@@ -635,12 +578,10 @@ def generate_compose_yaml(all_services, all_volumes, layer_0, layer_1, layer_2):
     """Generate the complete docker-compose.yml content."""
     lines = []
 
-    # Header
     lines.append("# Auto-generated by collect-compose.py")
     lines.append("# Do NOT edit manually - run 'make prepare' to regenerate")
     lines.append("")
 
-    # Networks
     lines.append("networks:")
     lines.append("  lg-public:")
     lines.append("    name: lg-public")
@@ -650,17 +591,14 @@ def generate_compose_yaml(all_services, all_volumes, layer_0, layer_1, layer_2):
     lines.append("    driver: bridge")
     lines.append("")
 
-    # Volumes
     if all_volumes:
         lines.append("volumes:")
         for vol_name in sorted(all_volumes):
             lines.append(f"  {vol_name}:")
         lines.append("")
 
-    # Services
     lines.append("services:")
 
-    # Layer 0: Infrastructure
     if layer_0:
         lines.append("  # === Layer 0: Infrastructure ===")
         for svc_name in layer_0:
@@ -668,7 +606,6 @@ def generate_compose_yaml(all_services, all_volumes, layer_0, layer_1, layer_2):
                 lines.append(gen_service_yaml(svc_name, all_services[svc_name]))
                 lines.append("")
 
-    # Layer 1: Backend Services
     if layer_1:
         lines.append("  # === Layer 1: Backend Services ===")
         for svc_name in layer_1:
@@ -676,7 +613,6 @@ def generate_compose_yaml(all_services, all_volumes, layer_0, layer_1, layer_2):
                 lines.append(gen_service_yaml(svc_name, all_services[svc_name]))
                 lines.append("")
 
-    # Layer 2: Frontend
     if layer_2:
         lines.append("  # === Layer 2: Frontend ===")
         for svc_name in layer_2:
@@ -686,10 +622,6 @@ def generate_compose_yaml(all_services, all_volumes, layer_0, layer_1, layer_2):
 
     return "\n".join(lines)
 
-
-# ============================================================
-# Main
-# ============================================================
 
 def collect():
     """Main collector logic."""
@@ -725,7 +657,6 @@ def collect():
                 warning(f"  Service '{svc_name}' not found in config output for {repo_name}")
                 continue
 
-            # Special case: skip secrets-service's own postgres
             if repo_name == "lg-secrets-service" and svc_name == "postgres":
                 info(f"  Skipping {svc_name} from {repo_name} (using shared postgres)")
                 continue
@@ -733,13 +664,11 @@ def collect():
             svc_config = services[svc_name]
             processed = process_service(svc_name, svc_config, repo_name)
 
-            # Special case: secrets-service adjustments
             if repo_name == "lg-secrets-service" and svc_name == "secrets-service":
                 processed = handle_secrets_service(processed)
 
             all_services[svc_name] = processed
 
-            # Categorize into layers
             if repo_name in LAYER_0_REPOS:
                 layer_0_names.append(svc_name)
             elif repo_name in LAYER_2_REPOS:
@@ -747,26 +676,21 @@ def collect():
             elif repo_name.endswith("-service"):
                 layer_1_names.append(svc_name)
             else:
-                # Unknown category, treat as layer 1
                 layer_1_names.append(svc_name)
 
-        # Collect named volumes (skip secrets-service's own postgres_data conflict)
         volumes = config.get("volumes", {})
         for vol_name in volumes:
             all_volumes.add(vol_name)
 
-    # Order layers
     layer_0_ordered = [s for s in LAYER_0_SERVICE_ORDER if s in layer_0_names]
     layer_1_ordered = sorted(layer_1_names)
     layer_2_ordered = [s for s in LAYER_2_SERVICE_ORDER if s in layer_2_names]
 
-    # Generate output
     output = generate_compose_yaml(
         all_services, all_volumes,
         layer_0_ordered, layer_1_ordered, layer_2_ordered
     )
 
-    # Write file
     OUTPUT_FILE.write_text(output)
 
     print("")

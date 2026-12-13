@@ -10,19 +10,17 @@ MONOREPO_ROOT="$(dirname "$PROJECT_ROOT")"
 
 cd "$PROJECT_ROOT"
 
-# Colors
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 RED='\033[0;31m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo -e "${BLUE}🚀 LG-Development: Copy All Projects${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 
-# Projects to copy
 PROJECTS=(
   "lg-admin-ui:library"
   "lg-menu-registry:library"
@@ -63,11 +61,9 @@ for project_def in "${PROJECTS[@]}"; do
     continue
   fi
   
-  # Copy project
   if ./scripts/copy-project.sh --source "$SOURCE" --dest "$DEST" > /tmp/copy-$project.log 2>&1; then
     echo -e "  ${GREEN}✓${NC} Copied successfully"
     
-    # Prepare repo
     echo -e "  ${BLUE}🔧${NC} Preparing repo..."
     if ./scripts/prepare-repo.sh "$DEST" --type "$type" > /tmp/prepare-$project.log 2>&1; then
       echo -e "  ${GREEN}✓${NC} Prepared successfully"

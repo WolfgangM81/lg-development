@@ -6,7 +6,6 @@
 
 set -euo pipefail
 
-# Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -17,13 +16,11 @@ echo -e "${BLUE}📊 Setting up Monitoring Stack${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 
-# Check if we're in the right directory
 if [[ ! -d "repos/services" ]]; then
     echo -e "${RED}❌ Error: Must run from lg-development root directory${NC}"
     exit 1
 fi
 
-# Step 1: Install prom-client in services
 echo -e "${GREEN}Step 1: Installing prom-client dependency...${NC}"
 echo ""
 
@@ -35,7 +32,6 @@ for SERVICE in repos/services/lg-*; do
     SERVICE_NAME=$(basename "$SERVICE")
     echo -e "${BLUE}📦 $SERVICE_NAME${NC}"
 
-    # Install prom-client
     docker run --rm -v "$(pwd)/$SERVICE:/app" -w /app node:20-alpine sh -c "
         npm install --save prom-client
     " 2>&1 | grep -v "^npm WARN" || true
@@ -44,7 +40,6 @@ for SERVICE in repos/services/lg-*; do
     echo ""
 done
 
-# Step 2: Copy metrics middleware template
 echo -e "${GREEN}Step 2: Copying metrics middleware...${NC}"
 echo ""
 
@@ -68,14 +63,11 @@ for SERVICE_DIR in "${!SERVICES[@]}"; do
 
     echo -e "${BLUE}📦 $SERVICE_DIR${NC}"
 
-    # Create middleware directory
     mkdir -p "$SERVICE_PATH/src/middleware"
 
-    # Copy and customize metrics template
     if [[ ! -f "$SERVICE_PATH/src/middleware/metrics.ts" ]]; then
         cp templates/metrics-middleware.ts "$SERVICE_PATH/src/middleware/metrics.ts"
 
-        # Customize SERVICE_NAME
         sed -i.tmp "s/const SERVICE_NAME = .*/const SERVICE_NAME = '$SERVICE_NAME';/" "$SERVICE_PATH/src/middleware/metrics.ts"
         rm "$SERVICE_PATH/src/middleware/metrics.ts.tmp"
 
@@ -87,7 +79,6 @@ for SERVICE_DIR in "${!SERVICES[@]}"; do
     echo ""
 done
 
-# Step 3: Add /etc/hosts entries
 echo -e "${GREEN}Step 3: Checking /etc/hosts entries...${NC}"
 echo ""
 
@@ -104,7 +95,6 @@ else
 fi
 echo ""
 
-# Step 4: Start monitoring stack
 echo -e "${GREEN}Step 4: Starting monitoring stack...${NC}"
 echo ""
 

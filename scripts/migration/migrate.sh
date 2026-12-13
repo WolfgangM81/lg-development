@@ -9,7 +9,6 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
 cd "$PROJECT_ROOT"
 
-# Colors
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
@@ -17,7 +16,6 @@ RED='\033[0;31m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-# Banner
 echo ""
 echo -e "${BLUE}${BOLD}╔══════════════════════════════════════════════════════╗${NC}"
 echo -e "${BLUE}${BOLD}║                                                      ║${NC}"
@@ -28,7 +26,6 @@ echo -e "${BLUE}${BOLD}║                                                      
 echo -e "${BLUE}${BOLD}╚══════════════════════════════════════════════════════╝${NC}"
 echo ""
 
-# Check for --auto flag
 AUTO_MODE=false
 if [[ "$1" == "--auto" ]]; then
   AUTO_MODE=true
@@ -59,9 +56,7 @@ step() {
   echo ""
 }
 
-# ============================================================================
 step "1/7: Pre-Flight Checks"
-# ============================================================================
 
 echo -e "${YELLOW}🔍 Checking prerequisites...${NC}"
 
@@ -95,9 +90,7 @@ fi
 echo ""
 echo -e "${GREEN}✅ Pre-flight checks passed!${NC}"
 
-# ============================================================================
 step "2/7: Dependency Analysis"
-# ============================================================================
 
 echo -e "${YELLOW}🔍 Analyzing project dependencies...${NC}"
 
@@ -115,9 +108,7 @@ fi
 echo ""
 echo -e "${GREEN}✅ Dependency analysis complete!${NC}"
 
-# ============================================================================
 step "3/7: Copy & Prepare Projects"
-# ============================================================================
 
 echo -e "${YELLOW}📦 Copying projects from monorepo...${NC}"
 echo -e "${BLUE}ℹ  Originals will remain untouched!${NC}"
@@ -145,17 +136,13 @@ fi
 echo ""
 echo -e "${GREEN}✅ Projects copied and prepared!${NC}"
 
-# ============================================================================
 step "4/7: Health Check"
-# ============================================================================
 
 echo -e "${YELLOW}🏥 Running health checks...${NC}"
 
 ./scripts/health-check.sh
 
-# ============================================================================
 step "5/7: Create GitHub Repositories"
-# ============================================================================
 
 echo -e "${YELLOW}🐙 Creating GitHub repositories...${NC}"
 echo ""
@@ -173,9 +160,7 @@ confirm "Dry-run complete. Create repositories for real?"
 echo ""
 echo -e "${GREEN}✅ GitHub repositories created!${NC}"
 
-# ============================================================================
 step "6/7: Setup Secrets"
-# ============================================================================
 
 if [ -f ".env.secrets" ]; then
   echo -e "${YELLOW}🔐 Setting up GitHub secrets...${NC}"
@@ -191,9 +176,7 @@ else
   echo -e "${BLUE}💡 Tip: You can run ./scripts/setup-secrets.sh later${NC}"
 fi
 
-# ============================================================================
 step "7/7: Final Summary"
-# ============================================================================
 
 echo ""
 echo -e "${GREEN}${BOLD}🎉 MIGRATION COMPLETE! 🎉${NC}"

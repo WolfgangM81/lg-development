@@ -8,7 +8,6 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib/common.sh"
 
-# Check .env exists
 if [ ! -f .env ]; then
     die ".env not found! Run 'make setup' first"
 fi
@@ -22,7 +21,6 @@ CLONED=0
 SKIPPED=0
 FAILED=0
 
-# Infrastructure repositories
 print_step "Infrastructure"
 
 INFRA_REPOS=(
@@ -47,7 +45,6 @@ done
 
 echo ""
 
-# Service repositories
 print_step "Services"
 
 SERVICE_REPOS=(
@@ -74,7 +71,6 @@ done
 
 echo ""
 
-# Package repositories
 print_step "Packages"
 
 PACKAGE_REPOS=(
@@ -98,13 +94,11 @@ done
 
 echo ""
 
-# Initialize Docker networks
 print_step "Docker Networks"
 "${SCRIPT_DIR}/lib/init-networks.sh"
 
 echo ""
 
-# Generate unified docker-compose.yml
 print_step "Generating docker-compose.yml"
 if command -v python3 &>/dev/null; then
     python3 "${SCRIPT_DIR}/lib/collect-compose.py"
@@ -115,7 +109,6 @@ fi
 
 echo ""
 
-# Summary
 print_header "Prepare Summary"
 echo "  ✅ Cloned:  $CLONED"
 echo "  ⊘ Skipped: $SKIPPED"

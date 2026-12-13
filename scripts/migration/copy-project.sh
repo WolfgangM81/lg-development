@@ -1,14 +1,12 @@
 #!/bin/bash
 set -e
 
-# Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# Parse arguments
 SOURCE=""
 DEST=""
 
@@ -30,20 +28,17 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# Validate arguments
 if [[ -z "$SOURCE" || -z "$DEST" ]]; then
   echo -e "${RED}Error: Both --source and --dest are required${NC}"
   echo "Usage: $0 --source <source-path> --dest <dest-path>"
   exit 1
 fi
 
-# Check if source exists
 if [[ ! -d "$SOURCE" ]]; then
   echo -e "${RED}Error: Source directory does not exist: $SOURCE${NC}"
   exit 1
 fi
 
-# Warn if dest exists
 if [[ -d "$DEST" ]]; then
   echo -e "${YELLOW}Warning: Destination directory already exists: $DEST${NC}"
   read -p "Do you want to overwrite it? (y/N): " -n 1 -r
@@ -55,15 +50,12 @@ if [[ -d "$DEST" ]]; then
   rm -rf "$DEST"
 fi
 
-# Extract project name
 PROJECT_NAME=$(basename "$DEST")
 
 echo -e "${BLUE}📦 Copying $PROJECT_NAME...${NC}"
 
-# Create destination directory
 mkdir -p "$DEST"
 
-# Copy with rsync, excluding common directories
 rsync -a --progress \
   --exclude='node_modules/' \
   --exclude='.git/' \
@@ -78,13 +70,11 @@ rsync -a --progress \
   --exclude='*.log' \
   "$SOURCE/" "$DEST/"
 
-# Get statistics
 FILE_COUNT=$(find "$DEST" -type f | wc -l | tr -d ' ')
 SIZE=$(du -sh "$DEST" | cut -f1)
 
 echo -e "${GREEN}✓ Copied $FILE_COUNT files ($SIZE)${NC}"
 
-# Initialize Git repository
 cd "$DEST"
 
 if [[ -d ".git" ]]; then
@@ -95,7 +85,6 @@ fi
 git init -q
 echo -e "${GREEN}✓ Initialized Git repository${NC}"
 
-# Create initial commit
 git add .
 git commit -q -m "feat: migrated from monorepo"
 echo -e "${GREEN}✓ Initial commit created${NC}"

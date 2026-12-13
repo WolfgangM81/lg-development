@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-set -e
-
 # Publish package to local Verdaccio registry for testing
 # Usage: ./scripts/dev/publish-local.sh lg-menu-registry
+#
+# Uses host.docker.internal as registry host (macOS Docker Desktop).
+
+set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -18,7 +20,6 @@ if [ -z "$1" ]; then
   exit 1
 fi
 
-# Check if logged in
 if [ ! -f "$TOKEN_FILE" ]; then
   echo "❌ Not logged in to Verdaccio"
   echo ""
@@ -42,7 +43,6 @@ echo ""
 
 cd "$PACKAGE_DIR"
 
-# Create local .npmrc for Verdaccio (use host.docker.internal for macOS Docker Desktop)
 cat > .npmrc.local << EOF
 registry=http://host.docker.internal:4873/
 @wolfgangm81:registry=http://host.docker.internal:4873/
@@ -78,5 +78,4 @@ echo "   ./scripts/dev/install-local.sh <target-package> $PKG_NAME"
 echo ""
 echo "🔍 View in browser: http://localhost:4873/"
 
-# Clean up
 rm -f .npmrc.local

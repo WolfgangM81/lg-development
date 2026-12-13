@@ -9,12 +9,11 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-# Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
 echo -e "${BLUE}╔══════════════════════════════════════════════════════════════╗${NC}"
 echo -e "${BLUE}║     🌐 LG-Development Proxy Domains Setup                    ║${NC}"
@@ -40,9 +39,6 @@ DOCKER_ENV=$(detect_docker_env)
 echo -e "🐳 Docker Environment: ${GREEN}${DOCKER_ENV}${NC}"
 echo ""
 
-# =============================================================================
-# Check /etc/hosts entries
-# =============================================================================
 DOMAINS="admin.lg.local api.lg.local traefik.lg.local"
 HOSTS_MISSING=()
 
@@ -57,9 +53,6 @@ for domain in $DOMAINS; do
 done
 echo ""
 
-# =============================================================================
-# Add missing /etc/hosts entries
-# =============================================================================
 if [ ${#HOSTS_MISSING[@]} -gt 0 ]; then
     echo -e "${YELLOW}⚠️  Missing /etc/hosts entries detected${NC}"
     echo ""
@@ -87,9 +80,6 @@ if [ ${#HOSTS_MISSING[@]} -gt 0 ]; then
     echo ""
 fi
 
-# =============================================================================
-# Check Port 80 availability
-# =============================================================================
 echo "🔌 Checking Port 80..."
 PORT_80_PROCESS=$(lsof -i :80 2>/dev/null | grep LISTEN | head -1 | awk '{print $1}')
 
@@ -102,9 +92,6 @@ else
 fi
 echo ""
 
-# =============================================================================
-# Environment-specific recommendations
-# =============================================================================
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
@@ -172,19 +159,14 @@ echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
-# =============================================================================
-# Test current configuration
-# =============================================================================
 echo "🧪 Testing current configuration..."
 echo ""
 
-# Determine which port to test
 if [ -f "$PROJECT_ROOT/.env.ports" ]; then
     source "$PROJECT_ROOT/.env.ports"
 fi
 TEST_PORT=${TRAEFIK_HTTP_PORT:-8180}
 
-# Test admin
 ADMIN_RESULT=$(curl -s -o /dev/null -w "%{http_code}" "http://admin.lg.local:${TEST_PORT}/" 2>/dev/null || echo "000")
 if [ "$ADMIN_RESULT" = "200" ]; then
     echo -e "   ✅ admin.lg.local:${TEST_PORT} → ${GREEN}OK${NC}"
@@ -192,7 +174,6 @@ else
     echo -e "   ❌ admin.lg.local:${TEST_PORT} → ${RED}FAILED (HTTP $ADMIN_RESULT)${NC}"
 fi
 
-# Test API
 API_RESULT=$(curl -s -o /dev/null -w "%{http_code}" "http://api.lg.local:${TEST_PORT}/user/health" 2>/dev/null || echo "000")
 if [ "$API_RESULT" = "200" ]; then
     echo -e "   ✅ api.lg.local:${TEST_PORT}/user/health → ${GREEN}OK${NC}"
@@ -200,7 +181,6 @@ else
     echo -e "   ❌ api.lg.local:${TEST_PORT}/user/health → ${RED}FAILED (HTTP $API_RESULT)${NC}"
 fi
 
-# Test Traefik
 TRAEFIK_RESULT=$(curl -s -o /dev/null -w "%{http_code}" "http://traefik.lg.local:${TEST_PORT}/api/overview" 2>/dev/null || echo "000")
 if [ "$TRAEFIK_RESULT" = "200" ]; then
     echo -e "   ✅ traefik.lg.local:${TEST_PORT} → ${GREEN}OK${NC}"
@@ -208,7 +188,6 @@ else
     echo -e "   ❌ traefik.lg.local:${TEST_PORT} → ${RED}FAILED (HTTP $TRAEFIK_RESULT)${NC}"
 fi
 
-# Test OrbStack port 80 (if OrbStack)
 if [ "$DOCKER_ENV" = "orbstack" ]; then
     echo ""
     echo "   Testing OrbStack Port 80..."

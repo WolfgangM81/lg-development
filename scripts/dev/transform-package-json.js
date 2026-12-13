@@ -17,7 +17,6 @@ if (!pkgPath || !outputPath) {
 
 const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
 
-// Determine exports based on package structure
 const exports = {
   '.': {
     types: './index.d.ts',
@@ -26,7 +25,6 @@ const exports = {
   }
 };
 
-// Add client export if it exists (for menu-registry)
 if (pkg.name === '@wolfgangm81/menu-registry') {
   exports['./client'] = {
     types: './client.d.ts',
@@ -35,12 +33,11 @@ if (pkg.name === '@wolfgangm81/menu-registry') {
   };
 }
 
-// Transform for CommonJS distribution
 const distPkg = {
   name: pkg.name,
   version: pkg.version,
   description: pkg.description,
-  type: 'commonjs',  // We compile to CommonJS
+  type: 'commonjs',
   main: './index.js',
   types: './index.d.ts',
   exports,

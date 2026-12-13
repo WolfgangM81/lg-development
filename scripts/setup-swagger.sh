@@ -6,7 +6,6 @@
 
 set -euo pipefail
 
-# Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -17,13 +16,11 @@ echo -e "${BLUE}📚 Setting up Swagger/OpenAPI Documentation${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 
-# Check if we're in the right directory
 if [[ ! -d "repos/services" ]]; then
     echo -e "${RED}❌ Error: Must run from lg-development root directory${NC}"
     exit 1
 fi
 
-# Service configurations
 declare -A SERVICES=(
     ["lg-user-service"]="3002:User Service:User authentication and management"
     ["lg-permissions-service"]="3003:Permissions Service:RBAC and organizational units"
@@ -46,22 +43,18 @@ for SERVICE_DIR in "${!SERVICES[@]}"; do
 
     echo -e "${BLUE}📦 $SERVICE_DIR${NC}"
 
-    # Parse service config
     IFS=':' read -r PORT NAME DESCRIPTION <<< "${SERVICES[$SERVICE_DIR]}"
 
-    # Install swagger dependencies
     echo "  - Installing swagger-jsdoc and swagger-ui-express..."
     docker run --rm -v "$(pwd)/$SERVICE_PATH:/app" -w /app node:20-alpine sh -c "
         npm install --save swagger-jsdoc swagger-ui-express
         npm install --save-dev @types/swagger-jsdoc @types/swagger-ui-express
     " 2>&1 | grep -v "^npm WARN" || true
 
-    # Copy swagger setup template
     echo "  - Creating src/swagger.ts..."
     if [[ ! -f "$SERVICE_PATH/src/swagger.ts" ]]; then
         cp templates/swagger-setup.ts "$SERVICE_PATH/src/swagger.ts"
 
-        # Customize for this service
         sed -i.tmp "s/const SERVICE_NAME = .*/const SERVICE_NAME = '$NAME';/" "$SERVICE_PATH/src/swagger.ts"
         sed -i.tmp "s/const SERVICE_DESCRIPTION = .*/const SERVICE_DESCRIPTION = '$DESCRIPTION';/" "$SERVICE_PATH/src/swagger.ts"
         sed -i.tmp "s/const SERVICE_PORT = .*/const SERVICE_PORT = $PORT;/" "$SERVICE_PATH/src/swagger.ts"
@@ -72,7 +65,6 @@ for SERVICE_DIR in "${!SERVICES[@]}"; do
         echo -e "  ${YELLOW}⊘ swagger.ts already exists${NC}"
     fi
 
-    # Add swagger to server.ts if not already present
     if [[ -f "$SERVICE_PATH/src/server.ts" ]]; then
         if ! grep -q "setupSwagger" "$SERVICE_PATH/src/server.ts"; then
             echo "  - Adding setupSwagger to server.ts..."

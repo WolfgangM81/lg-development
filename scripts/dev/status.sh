@@ -18,7 +18,6 @@ echo ""
 
 cd repos
 
-# Iterate over category directories (services, packages, ui, infrastructure)
 for category in services packages ui infrastructure; do
     if [ -d "$category" ]; then
         for dir in $category/*/; do

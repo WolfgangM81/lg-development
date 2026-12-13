@@ -10,7 +10,6 @@ source "${SCRIPT_DIR}/lib/common.sh"
 
 print_header "Setting up Semantic Release"
 
-# Packages to configure
 PACKAGES=(
     "lg-menu-registry"
     "lg-admin-ui"
@@ -30,17 +29,13 @@ for package in "${PACKAGES[@]}"; do
 
     print_step "Configuring $package"
 
-    # Copy semantic-release config
     cp templates/semantic-release-config.js "$dir/.releaserc.js"
 
-    # Copy commitlint config
     cp templates/commitlint.config.js "$dir/commitlint.config.js"
 
-    # Update workflow
     mkdir -p "$dir/.github/workflows"
     cp templates/semantic-release-workflow.yml.template "$dir/.github/workflows/release.yml"
 
-    # Add devDependencies to package.json
     if command -v jq > /dev/null 2>&1; then
         jq '.devDependencies += {
             "semantic-release": "^24.2.0",
@@ -54,7 +49,6 @@ for package in "${PACKAGES[@]}"; do
         mv "$dir/package.json.tmp" "$dir/package.json"
     fi
 
-    # Create/update .gitignore
     if ! grep -q "CHANGELOG.md" "$dir/.gitignore" 2>/dev/null; then
         echo "" >> "$dir/.gitignore"
         echo "# Semantic Release" >> "$dir/.gitignore"

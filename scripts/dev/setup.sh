@@ -11,7 +11,6 @@ BLUE='\033[0;34m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-# Load .env
 if [ ! -f .env ]; then
     echo -e "${YELLOW}⚠️  .env not found! Copying from .env.example...${NC}"
     cp .env.example .env
@@ -21,7 +20,6 @@ fi
 
 source .env
 
-# Validate GitHub token
 if [ -z "$GITHUB_TOKEN" ] || [ "$GITHUB_TOKEN" == "ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" ]; then
     echo -e "${YELLOW}⚠️  GITHUB_TOKEN not configured in .env!${NC}"
     echo "Please set a valid GitHub Personal Access Token."

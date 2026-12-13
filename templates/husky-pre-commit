@@ -1,9 +1,10 @@
 #!/bin/sh
+# Runs the tests in Docker.
+
 . "$(dirname "$0")/_/husky.sh"
 
 echo "🧪 Running tests in Docker before commit..."
 
-# Run tests in Docker
 docker run --rm \
   -v "$(pwd):/app" \
   -w /app \

@@ -13,26 +13,22 @@
 
 set -euo pipefail
 
-# Colors
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# Domains to add
 DOMAINS=(
   "admin.lg.local"
   "api.lg.local"
   "traefik.lg.local"
 )
 
-# Header
 echo -e "${GREEN}====================================${NC}"
 echo -e "${GREEN}  Setup Proxy Domains${NC}"
 echo -e "${GREEN}====================================${NC}"
 echo
 
-# Check if running on macOS or Linux
 OS="$(uname)"
 if [[ "$OS" != "Darwin" && "$OS" != "Linux" ]]; then
   echo -e "${RED}✗ Error: This script only supports macOS and Linux.${NC}"
@@ -44,14 +40,12 @@ if [[ "$OS" != "Darwin" && "$OS" != "Linux" ]]; then
   exit 1
 fi
 
-# Check if /etc/hosts is writable (requires sudo)
 if [[ ! -w /etc/hosts ]]; then
   echo -e "${YELLOW}⚠ /etc/hosts requires sudo access.${NC}"
   echo "You will be prompted for your password."
   echo
 fi
 
-# Check if domains already exist
 MISSING_DOMAINS=()
 for domain in "${DOMAINS[@]}"; do
   if ! grep -q "$domain" /etc/hosts; then
@@ -61,7 +55,6 @@ for domain in "${DOMAINS[@]}"; do
   fi
 done
 
-# If all domains exist, exit
 if [[ ${#MISSING_DOMAINS[@]} -eq 0 ]]; then
   echo
   echo -e "${GREEN}✓ All proxy domains already configured!${NC}"
@@ -74,7 +67,6 @@ if [[ ${#MISSING_DOMAINS[@]} -eq 0 ]]; then
   exit 0
 fi
 
-# Show domains to add
 echo
 echo "The following domains will be added to /etc/hosts:"
 for domain in "${MISSING_DOMAINS[@]}"; do
@@ -82,7 +74,6 @@ for domain in "${MISSING_DOMAINS[@]}"; do
 done
 echo
 
-# Confirmation
 read -p "Continue? (y/n) " -n 1 -r
 echo
 if [[ ! $REPLY =~ ^[Yy]$ ]]; then
@@ -90,14 +81,12 @@ if [[ ! $REPLY =~ ^[Yy]$ ]]; then
   exit 1
 fi
 
-# Backup /etc/hosts
 BACKUP_FILE="/etc/hosts.backup.$(date +%Y%m%d_%H%M%S)"
 echo
 echo "Creating backup: $BACKUP_FILE"
 sudo cp /etc/hosts "$BACKUP_FILE"
 echo -e "${GREEN}✓${NC} Backup created"
 
-# Add domains to /etc/hosts
 echo
 echo "Adding domains to /etc/hosts..."
 {
@@ -110,7 +99,6 @@ echo "Adding domains to /etc/hosts..."
 
 echo -e "${GREEN}✓${NC} Domains added to /etc/hosts"
 
-# Verify
 echo
 echo "Verifying configuration..."
 for domain in "${MISSING_DOMAINS[@]}"; do
@@ -121,14 +109,12 @@ for domain in "${MISSING_DOMAINS[@]}"; do
   fi
 done
 
-# Flush DNS cache
 echo
 echo "Flushing DNS cache..."
 if [[ "$OS" == "Darwin" ]]; then
   sudo dscacheutil -flushcache
   sudo killall -HUP mDNSResponder
 elif [[ "$OS" == "Linux" ]]; then
-  # Linux varies by distribution
   if command -v systemd-resolve &> /dev/null; then
     sudo systemd-resolve --flush-caches
   elif command -v nscd &> /dev/null; then
@@ -137,7 +123,6 @@ elif [[ "$OS" == "Linux" ]]; then
 fi
 echo -e "${GREEN}✓${NC} DNS cache flushed"
 
-# Success
 echo
 echo -e "${GREEN}====================================${NC}"
 echo -e "${GREEN}  ✓ Setup Complete!${NC}"

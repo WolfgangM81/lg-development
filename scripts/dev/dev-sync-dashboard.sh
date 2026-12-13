@@ -10,7 +10,6 @@ YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m'
 
-# Check if watch command is available
 if ! command -v watch &> /dev/null; then
   echo -e "${RED}❌ 'watch' command not found!${NC}"
   echo ""
@@ -30,14 +29,12 @@ if ! command -v watch &> /dev/null; then
   exit 0
 fi
 
-# One-time display (used by watch or manual loop)
 if [ "$1" = "--once" ]; then
   echo -e "${BLUE}╔══════════════════════════════════════════════════════════════╗${NC}"
   echo -e "${BLUE}║     🔧 HOT-RELOAD DASHBOARD                                   ║${NC}"
   echo -e "${BLUE}╚══════════════════════════════════════════════════════════════╝${NC}"
   echo ""
 
-  # Check if dev-sync is enabled
   if ! docker-compose -f "$ROOT_DIR/docker-compose.dev-sync.yml" ps 2>/dev/null | grep -q Up; then
     echo -e "${YELLOW}⚠️  Hot-reload is DISABLED${NC}"
     echo ""
@@ -86,5 +83,4 @@ if [ "$1" = "--once" ]; then
   exit 0
 fi
 
-# Use watch to continuously refresh
 watch -n 2 -c "$0 --once"

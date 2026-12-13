@@ -23,7 +23,6 @@ docker compose ps
 
 echo ""
 
-# Count services
 RUNNING=$(docker ps --format '{{.Names}}' | grep -c '^lg-' 2>/dev/null || echo "0")
 TOTAL=$(docker ps -a --format '{{.Names}}' | grep -c '^lg-' 2>/dev/null || echo "0")
 
@@ -39,14 +38,12 @@ else
     info "Some services may have failed. Check logs: ${CYAN}make logs${NC}"
 fi
 
-# Show URLs
 if [ "$RUNNING" -gt 0 ]; then
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "  URLs"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-    # Load port config
     if [ -f "${ROOT_DIR}/.env.ports" ]; then
         source "${ROOT_DIR}/.env.ports"
     fi

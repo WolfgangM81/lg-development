@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Track build times and performance
+#
+# Build times are rough estimates (2-3 s per compile), not measured start to end.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -17,9 +19,6 @@ get_build_time() {
   local package=$1
   local log_output=$(docker logs lg-builder-$package --tail 100 2>&1)
 
-  # Look for compilation completion message
-  # TypeScript outputs: "Found 0 errors. Watching for file changes."
-  # Extract timestamp and calculate duration
   local timestamp=$(echo "$log_output" | grep -i "Found.*errors" | tail -1)
 
   if [ -n "$timestamp" ]; then
@@ -35,7 +34,6 @@ log_build() {
   local duration=$2
   local timestamp=$(date +%s)
 
-  # Append to metrics file
   echo "{\"package\": \"$package\", \"duration\": $duration, \"timestamp\": $timestamp}" >> "$METRICS_FILE"
 }
 
@@ -52,7 +50,6 @@ show_metrics() {
     return
   fi
 
-  # Check if jq is available
   if ! command -v jq &> /dev/null; then
     echo -e "${YELLOW}⚠️  jq not installed - showing raw metrics${NC}"
     echo ""
@@ -60,7 +57,6 @@ show_metrics() {
     return
   fi
 
-  # Show aggregated metrics
   echo -e "${GREEN}Average Build Times:${NC}"
   jq -s 'group_by(.package) | map({
     package: .[0].package,
@@ -81,10 +77,8 @@ watch_builds() {
   echo "   (Press Ctrl+C to stop)"
   echo ""
 
-  # Store last log line for each package
   declare -A LAST_LOG
 
-  # Initialize
   for pkg in $PACKAGES; do
     LAST_LOG[$pkg]=$(docker logs lg-builder-$pkg --tail 1 2>&1)
   done
@@ -95,14 +89,10 @@ watch_builds() {
     for pkg in $PACKAGES; do
       CURRENT_LOG=$(docker logs lg-builder-$pkg --tail 1 2>&1)
 
-      # Check if log changed (new compilation)
       if [ "${LAST_LOG[$pkg]}" != "$CURRENT_LOG" ]; then
         LAST_LOG[$pkg]=$CURRENT_LOG
 
-        # Look for compilation completion
         if echo "$CURRENT_LOG" | grep -qi "Found.*errors"; then
-          # Try to estimate build time (rough estimate: 2-3s typical)
-          # In a real implementation, we'd track start/end times more precisely
           DURATION=2
 
           log_build "$pkg" "$DURATION"
@@ -123,7 +113,6 @@ reset_metrics() {
   fi
 }
 
-# Main command routing
 case ${1:-show} in
   show)
     show_metrics

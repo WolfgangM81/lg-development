@@ -22,7 +22,6 @@ ERRORS_FOUND=0
 for pkg in $PACKAGES; do
   echo -e "${YELLOW}Checking $pkg...${NC}"
 
-  # Check if .js and .d.ts exist
   HAS_JS=$(docker run --rm -v $VOLUME:/dist alpine test -f /dist/$pkg/index.js && echo "yes" || echo "no")
   HAS_DTS=$(docker run --rm -v $VOLUME:/dist alpine test -f /dist/$pkg/index.d.ts && echo "yes" || echo "no")
 
@@ -33,7 +32,6 @@ for pkg in $PACKAGES; do
     echo ""
     ERRORS_FOUND=$((ERRORS_FOUND + 1))
   else
-    # Validate JavaScript syntax
     docker run --rm -v $VOLUME:/dist node:20-alpine node -c /dist/$pkg/index.js 2>/dev/null
     if [ $? -eq 0 ]; then
       echo -e "${GREEN}✅ $pkg: Build successful${NC}"

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Set REPO_OWNER to the real GitHub user/org before use. .env.secrets is sourced in a subshell.
+
 
 set -euo pipefail
 
@@ -6,17 +8,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 ENV_SECRETS="$PROJECT_ROOT/.env.secrets"
 
-REPO_OWNER="yourusername"  # TODO: Update with actual GitHub username/org
+REPO_OWNER="yourusername"
 SINGLE_REPO=""
 
-# Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# Parse arguments
 while [[ $# -gt 0 ]]; do
   case $1 in
     --repo)
@@ -52,20 +52,17 @@ warning() {
 check_prerequisites() {
   info "Checking prerequisites..."
   
-  # Check gh CLI
   if ! command -v gh &> /dev/null; then
     error "GitHub CLI (gh) not found. Install: brew install gh"
     exit 1
   fi
   
-  # Check gh auth
   if ! gh auth status &> /dev/null; then
     error "GitHub CLI not authenticated. Run: gh auth login"
     exit 1
   fi
   success "GitHub CLI authenticated"
   
-  # Check .env.secrets
   if [[ ! -f "$ENV_SECRETS" ]]; then
     error ".env.secrets not found at: $ENV_SECRETS"
     echo ""
@@ -81,12 +78,10 @@ check_prerequisites() {
 load_secrets() {
   info "Loading secrets from .env.secrets..."
   
-  # Source the file in a subshell to avoid polluting environment
   set -a
   source "$ENV_SECRETS"
   set +a
   
-  # Validate required secrets
   local missing=()
   [[ -z "${GITHUB_TOKEN:-}" ]] && missing+=("GITHUB_TOKEN")
   [[ -z "${NPM_TOKEN:-}" ]] && missing+=("NPM_TOKEN")
@@ -168,12 +163,10 @@ setup_secrets() {
   local total_secrets=0
   local total_repos=0
   
-  # Define repositories by type
   local libraries=("lg-admin-ui" "lg-menu-registry")
   local services=("lg-user-service" "lg-permissions-service" "lg-license-service" "lg-tour-service" "lg-api-keys-service")
   local frontends=("lg-management" "lg-admin")
   
-  # If single repo specified, only process that one
   if [[ -n "$SINGLE_REPO" ]]; then
     info "Setting up secrets for $SINGLE_REPO..."
     
@@ -196,21 +189,18 @@ setup_secrets() {
   else
     info "Setting up secrets for all repositories..."
     
-    # Process libraries
     for repo in "${libraries[@]}"; do
       setup_library_secrets "$repo"
       total_secrets=$((total_secrets + $?))
       ((total_repos++))
     done
     
-    # Process services
     for repo in "${services[@]}"; do
       setup_service_secrets "$repo"
       total_secrets=$((total_secrets + $?))
       ((total_repos++))
     done
     
-    # Process frontends
     for repo in "${frontends[@]}"; do
       setup_frontend_secrets "$repo"
       total_secrets=$((total_secrets + $?))
@@ -218,7 +208,6 @@ setup_secrets() {
     done
   fi
   
-  # Summary
   echo ""
   echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
   echo -e "${GREEN}Summary:${NC} $total_secrets secrets set across $total_repos repos"
