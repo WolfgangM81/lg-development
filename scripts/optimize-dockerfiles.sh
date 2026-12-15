@@ -57,7 +57,7 @@ echo ""
 
 # Apply optimizations
 echo -e "${GREEN}🔧 Applying optimizations...${NC}"
-for SERVICE in $SERVICES; then
+for SERVICE in $SERVICES; do
     SERVICE_NAME=$(basename "$SERVICE")
     DOCKERFILE="$SERVICE/Dockerfile"
 
