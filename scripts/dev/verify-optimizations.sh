@@ -34,11 +34,9 @@ echo -e "${BLUE}║     🧪 HOT-RELOAD OPTIMIZATION VERIFICATION               
 echo -e "${BLUE}╚══════════════════════════════════════════════════════════════╝${NC}"
 echo ""
 
-# Phase 1: Critical Bug Fixes
 echo -e "${BLUE}Phase 1: Critical Bug Fixes${NC}"
 echo ""
 
-# Test 1: Check scripts exist and have correct directory
 echo "Test 1: Scripts directory reference..."
 if grep -q "cd repos" "$SCRIPT_DIR/update.sh"; then
   test_pass "update.sh uses 'cd repos'"
@@ -52,7 +50,6 @@ else
   test_fail "status.sh still uses 'cd projects'"
 fi
 
-# Test 2: Health checks are enhanced
 echo ""
 echo "Test 2: Enhanced health checks..."
 if grep -q "node -c" "$ROOT_DIR/docker-compose.dev-sync.yml"; then
@@ -71,7 +68,6 @@ echo ""
 echo -e "${BLUE}Phase 2: Error Handling${NC}"
 echo ""
 
-# Test 3: Error detection script
 echo "Test 3: Error detection script..."
 if [ -f "$SCRIPT_DIR/check-build-errors.sh" ] && [ -x "$SCRIPT_DIR/check-build-errors.sh" ]; then
   test_pass "check-build-errors.sh exists and is executable"
@@ -79,7 +75,6 @@ else
   test_fail "check-build-errors.sh missing or not executable"
 fi
 
-# Test 4: Sync packages check command
 echo ""
 echo "Test 4: Sync packages check command..."
 if grep -q "check)" "$SCRIPT_DIR/sync-packages.sh"; then
@@ -92,12 +87,10 @@ echo ""
 echo -e "${BLUE}Phase 3: Smart Restarts${NC}"
 echo ""
 
-# Test 5: Dependency mapping
 echo "Test 5: Package dependency mapping..."
 if [ -f "$SCRIPT_DIR/package-dependencies.json" ]; then
   test_pass "package-dependencies.json exists"
 
-  # Verify JSON is valid
   if command -v jq &> /dev/null; then
     if jq empty "$SCRIPT_DIR/package-dependencies.json" 2>/dev/null; then
       test_pass "package-dependencies.json is valid JSON"
@@ -111,7 +104,6 @@ else
   test_fail "package-dependencies.json missing"
 fi
 
-# Test 6: Smart restart logic
 echo ""
 echo "Test 6: Smart restart logic..."
 if grep -q "USE_SMART_RESTART" "$SCRIPT_DIR/watch-packages.sh"; then
@@ -130,7 +122,6 @@ echo ""
 echo -e "${BLUE}Phase 4: Performance Metrics${NC}"
 echo ""
 
-# Test 7: Metrics script
 echo "Test 7: Build metrics script..."
 if [ -f "$SCRIPT_DIR/build-metrics.sh" ] && [ -x "$SCRIPT_DIR/build-metrics.sh" ]; then
   test_pass "build-metrics.sh exists and is executable"
@@ -142,7 +133,6 @@ echo ""
 echo -e "${BLUE}Phase 5: Developer UX${NC}"
 echo ""
 
-# Test 8: Dashboard script
 echo "Test 8: Live dashboard script..."
 if [ -f "$SCRIPT_DIR/dev-sync-dashboard.sh" ] && [ -x "$SCRIPT_DIR/dev-sync-dashboard.sh" ]; then
   test_pass "dev-sync-dashboard.sh exists and is executable"
@@ -154,7 +144,6 @@ echo ""
 echo -e "${BLUE}Makefile Integration${NC}"
 echo ""
 
-# Test 9: Make targets
 echo "Test 9: New make targets..."
 MAKEFILE="$ROOT_DIR/Makefile"
 
@@ -192,7 +181,6 @@ echo ""
 echo -e "${BLUE}Optional Dependencies${NC}"
 echo ""
 
-# Test 10: Optional tools
 echo "Test 10: Optional tool availability..."
 if command -v jq &> /dev/null; then
   test_pass "jq is installed (smart restarts enabled)"

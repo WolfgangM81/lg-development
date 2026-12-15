@@ -10,7 +10,6 @@ source "${SCRIPT_DIR}/lib/common.sh"
 
 print_header "Installing Publish Workflows"
 
-# Packages that should auto-publish
 PACKAGES=(
     "lg-menu-registry"
     "lg-admin-ui"
@@ -30,16 +29,13 @@ for package in "${PACKAGES[@]}"; do
 
     print_step "Installing workflow for $package"
 
-    # Create .github/workflows directory
     mkdir -p "$dir/.github/workflows"
 
-    # Copy template
     cp templates/publish-workflow.yml.template "$dir/.github/workflows/publish.yml"
 
     success "$package - workflow installed"
     ((INSTALLED++))
 
-    # Git commit
     if [ -d "$dir/.git" ]; then
         (cd "$dir" && \
             git add .github/workflows/publish.yml && \
@@ -58,7 +54,6 @@ Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>" || true)
     echo ""
 done
 
-# Summary
 print_header "Installation Summary"
 echo "  ${GREEN}✅ Installed: $INSTALLED${NC}"
 echo "  ${YELLOW}⊘ Skipped:   $SKIPPED${NC}"

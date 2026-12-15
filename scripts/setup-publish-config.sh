@@ -10,7 +10,6 @@ source "${SCRIPT_DIR}/lib/common.sh"
 
 print_header "Setting up publishConfig in package.json"
 
-# Packages that should publish to GitHub
 PACKAGES=(
     "lg-menu-registry"
     "lg-admin-ui"
@@ -36,9 +35,7 @@ for package in "${PACKAGES[@]}"; do
 
     print_step "Updating $package"
 
-    # Use jq to add publishConfig
     if command -v jq > /dev/null 2>&1; then
-        # Add publishConfig with jq
         jq '. + {
             "publishConfig": {
                 "registry": "https://npm.pkg.github.com",

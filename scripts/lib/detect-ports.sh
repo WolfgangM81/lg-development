@@ -3,6 +3,8 @@
 #
 # Detect occupied ports and find free alternatives for LG services
 # Writes results to .env.ports (sourced by start script)
+#
+# resolve_port arguments: ENV_VAR, DEFAULT, ALTERNATIVE.
 
 set -e
 
@@ -44,7 +46,6 @@ resolve_port() {
         echo "  ✅ $var_name=$default_port"
         echo "${var_name}=${default_port}" >> "$PORTS_FILE"
     else
-        # Find what's using the port
         local blocker
         blocker=$(lsof -i :"$default_port" -P -n 2>/dev/null | awk 'NR==2 {print $1}' || echo "unknown")
 
@@ -55,7 +56,6 @@ resolve_port() {
             echo "${var_name}=${free_port}" >> "$PORTS_FILE"
             CONFLICTS=$((CONFLICTS + 1))
 
-            # Special hint for HTTP port
             if [ "$var_name" = "TRAEFIK_HTTP_PORT" ] && [ "$free_port" != "80" ]; then
                 PORT_80_BLOCKED=true
                 PORT_80_BLOCKER="$blocker"
@@ -82,7 +82,6 @@ EOF
 
 CONFLICTS=0
 
-#                  ENV_VAR                 DEFAULT  ALTERNATIVE
 resolve_port       TRAEFIK_HTTP_PORT       80       8180
 resolve_port       TRAEFIK_HTTPS_PORT      443      8443
 resolve_port       TRAEFIK_DASHBOARD_PORT  8080     8181
@@ -96,7 +95,6 @@ echo ""
 if [ $CONFLICTS -gt 0 ]; then
     echo "ℹ️  $CONFLICTS Port(s) umbelegt wegen Konflikten"
 
-    # Special message for port 80
     if [ "$PORT_80_BLOCKED" = "true" ]; then
         echo ""
         echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

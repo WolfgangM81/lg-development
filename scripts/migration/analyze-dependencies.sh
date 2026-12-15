@@ -1,17 +1,17 @@
 #!/bin/bash
+# Uses temp files instead of associative arrays (not available in macOS bash).
+
 
 # Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+NC='\033[0m'
 
-# Output files
 OUTPUT_JSON=".dependency-graph.json"
 OUTPUT_TXT=".migration-order.txt"
 
-# Base directory
 BASE_DIR="/Users/wolfgang/Projects"
 PROJECTS=(
     "lg-admin"
@@ -26,7 +26,6 @@ PROJECTS=(
     "lg-e2e-tests"
 )
 
-# Temp files for data storage (macOS bash doesn't support associative arrays)
 TMP_DIR=$(mktemp -d)
 trap "rm -rf $TMP_DIR" EXIT
 
@@ -39,7 +38,6 @@ get_project_type() {
     local project_path="$BASE_DIR/$project"
     local pkg_json="$project_path/package.json"
     
-    # Check if it's infrastructure (docker-compose in root)
     if [ -f "$project_path/docker-compose.yml" ]; then
         echo "infrastructure"
         return
@@ -50,31 +48,26 @@ get_project_type() {
         return
     fi
     
-    # Check if it's a Next.js project
     if grep -q '"next"' "$pkg_json" 2>/dev/null; then
         echo "nextjs"
         return
     fi
     
-    # Check if it's a library (has "types" or "module" field)
     if grep -q '"types":' "$pkg_json" 2>/dev/null || grep -q '"module":' "$pkg_json" 2>/dev/null; then
         echo "library"
         return
     fi
     
-    # Check if it's a backend service (has express/fastify/koa)
     if grep -q '"express"\|"fastify"\|"koa"' "$pkg_json" 2>/dev/null; then
         echo "backend"
         return
     fi
     
-    # Check if it's a frontend (has react/vue/angular)
     if grep -q '"react"\|"vue"\|"@angular"' "$pkg_json" 2>/dev/null; then
         echo "frontend"
         return
     fi
     
-    # Check if it's a monorepo (turborepo/pnpm workspace)
     if grep -q '"turbo"\|"workspaces"' "$pkg_json" 2>/dev/null || [ -f "$project_path/pnpm-workspace.yaml" ]; then
         echo "monorepo"
         return
@@ -93,7 +86,6 @@ get_dependencies() {
         return
     fi
     
-    # Extract @apikeys/* dependencies and map them to lg-* names
     local deps=$(node -e "
         try {
             const pkg = require('$pkg_json');
@@ -118,7 +110,6 @@ get_dependencies() {
     echo "$deps"
 }
 
-# Phase 1: Scan all projects
 echo -e "${YELLOW}Phase 1: Scanning projects...${NC}"
 for project in "${PROJECTS[@]}"; do
     project_path="$BASE_DIR/$project"
@@ -130,21 +121,17 @@ for project in "${PROJECTS[@]}"; do
     
     echo -e "  ${GREEN}✓${NC} $project"
     
-    # Determine type
     type=$(get_project_type "$project")
     echo "$type" > "$TMP_DIR/${project}.type"
     
-    # Get dependencies
     deps=$(get_dependencies "$project")
     echo "$deps" > "$TMP_DIR/${project}.deps"
     
-    # Initialize consumers array
     echo "[]" > "$TMP_DIR/${project}.consumers"
 done
 
 echo ""
 
-# Phase 2: Build consumer relationships
 echo -e "${YELLOW}Phase 2: Building dependency graph...${NC}"
 for project in "${PROJECTS[@]}"; do
     deps_file="$TMP_DIR/${project}.deps"
@@ -152,7 +139,6 @@ for project in "${PROJECTS[@]}"; do
         continue
     fi
     
-    # Parse dependencies and add to consumers
     deps_array=$(cat "$deps_file" | node -e "
         let input = '';
         process.stdin.on('data', chunk => input += chunk);
@@ -166,7 +152,6 @@ for project in "${PROJECTS[@]}"; do
     
     while IFS= read -r dep; do
         if [ -n "$dep" ]; then
-            # Add current project to dep's consumers
             consumer_file="$TMP_DIR/${dep}.consumers"
             if [ -f "$consumer_file" ]; then
                 current_consumers=$(cat "$consumer_file")
@@ -192,10 +177,8 @@ done
 echo -e "  ${GREEN}✓${NC} Consumer relationships built"
 echo ""
 
-# Phase 3: Generate JSON output
 echo -e "${YELLOW}Phase 3: Generating $OUTPUT_JSON...${NC}"
 
-# Build JSON from temp files
 TMP_DATA_DIR="$TMP_DIR" node > "$OUTPUT_JSON" << 'EOF_NODE'
 const fs = require('fs');
 const path = require('path');
@@ -265,7 +248,6 @@ EOF_NODE
 echo -e "  ${GREEN}✓${NC} Generated $OUTPUT_JSON"
 echo ""
 
-# Phase 4: Generate migration order
 echo -e "${YELLOW}Phase 4: Generating $OUTPUT_TXT...${NC}"
 
 node > "$OUTPUT_TXT" << 'EOF_MIGRATION'
@@ -338,7 +320,6 @@ EOF_MIGRATION
 echo -e "  ${GREEN}✓${NC} Generated $OUTPUT_TXT"
 echo ""
 
-# Summary
 echo -e "${BLUE}=== Summary ===${NC}"
 echo -e "Generated files:"
 echo -e "  - ${GREEN}$OUTPUT_JSON${NC} (dependency graph)"

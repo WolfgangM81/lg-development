@@ -8,20 +8,16 @@
 import express from 'express';
 import promClient from 'prom-client';
 
-// Initialize Prometheus client
 const register = new promClient.Registry();
 
-// Add default metrics (CPU, memory, event loop, etc.)
 promClient.collectDefaultMetrics({
   register,
   prefix: 'nodejs_',
   gcDurationBuckets: [0.001, 0.01, 0.1, 1, 2, 5]
 });
 
-// TODO: Update SERVICE_NAME for each service
 const SERVICE_NAME = 'user-service';
 
-// Custom metrics
 const httpRequestDuration = new promClient.Histogram({
   name: 'http_request_duration_seconds',
   help: 'Duration of HTTP requests in seconds',
@@ -67,7 +63,6 @@ const businessMetricsCounter = new promClient.Counter({
   labelNames: ['operation', 'status', 'service']
 });
 
-// Register custom metrics
 register.registerMetric(httpRequestDuration);
 register.registerMetric(httpRequestsTotal);
 register.registerMetric(httpRequestsInProgress);
@@ -82,15 +77,12 @@ register.registerMetric(businessMetricsCounter);
 export function metricsMiddleware(req: express.Request, res: express.Response, next: express.NextFunction): void {
   const start = Date.now();
 
-  // Track request in progress
   httpRequestsInProgress.inc({ method: req.method, service: SERVICE_NAME });
 
-  // Capture response finish
   res.on('finish', () => {
-    const duration = (Date.now() - start) / 1000; // Convert to seconds
+    const duration = (Date.now() - start) / 1000;
     const route = req.route?.path || req.path || 'unknown';
 
-    // Record metrics
     httpRequestDuration.observe(
       {
         method: req.method,

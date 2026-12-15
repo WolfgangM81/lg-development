@@ -1,9 +1,10 @@
 #!/bin/sh
+# Runs commitlint in Docker.
+
 . "$(dirname "$0")/_/husky.sh"
 
 echo "📝 Validating commit message..."
 
-# Run commitlint in Docker
 docker run --rm \
   -v "$(pwd):/app" \
   -w /app \

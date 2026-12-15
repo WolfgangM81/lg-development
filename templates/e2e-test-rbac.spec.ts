@@ -9,7 +9,6 @@ import { test, expect } from '@playwright/test';
 
 const API_BASE_URL = process.env.API_URL || 'http://api.lg.local';
 
-// Test data
 const adminUser = {
   email: 'admin@test.com',
   password: 'AdminPass123!',
@@ -31,7 +30,6 @@ let roleId: string;
 
 test.describe('RBAC E2E Tests', () => {
   test.beforeAll(async ({ request }) => {
-    // Setup: Create admin user and get token
     const adminRegister = await request.post(`${API_BASE_URL}/user/register`, {
       data: adminUser
     });
@@ -39,7 +37,6 @@ test.describe('RBAC E2E Tests', () => {
     const adminData = await adminRegister.json();
     adminToken = adminData.token;
 
-    // Setup: Create regular user and get token
     const userRegister = await request.post(`${API_BASE_URL}/user/register`, {
       data: regularUser
     });
@@ -73,7 +70,7 @@ test.describe('RBAC E2E Tests', () => {
         Authorization: `Bearer ${adminToken}`
       },
       data: {
-        userId: regularUserToken, // In real implementation, get user ID from token
+        userId: regularUserToken,
         orgUnitId: orgUnitId
       }
     });
@@ -156,7 +153,6 @@ test.describe('RBAC E2E Tests', () => {
   });
 
   test('Scenario 7: DAG closure table updates correctly', async ({ request }) => {
-    // Create child organizational unit
     const childResponse = await request.post(`${API_BASE_URL}/permissions/rbac/organizational-units`, {
       headers: {
         Authorization: `Bearer ${adminToken}`
@@ -170,7 +166,6 @@ test.describe('RBAC E2E Tests', () => {
     expect(childResponse.status()).toBe(201);
     const childOrgUnit = await childResponse.json();
 
-    // Verify closure table entries
     const closureResponse = await request.get(
       `${API_BASE_URL}/permissions/rbac/organizational-units/${childOrgUnit.id}/ancestors`,
       {
@@ -183,14 +178,12 @@ test.describe('RBAC E2E Tests', () => {
     expect(closureResponse.ok()).toBeTruthy();
     const ancestors = await closureResponse.json();
 
-    // Should have two entries: self and parent
     expect(ancestors).toHaveLength(2);
     expect(ancestors.some((a: any) => a.ancestor_id === childOrgUnit.id && a.depth === 0)).toBe(true);
     expect(ancestors.some((a: any) => a.ancestor_id === orgUnitId && a.depth === 1)).toBe(true);
   });
 
   test('Scenario 8: Admin modifies permissions (changes propagate)', async ({ request }) => {
-    // Remove a permission
     const response = await request.delete(
       `${API_BASE_URL}/permissions/rbac/roles/${roleId}/permissions`,
       {
@@ -206,7 +199,6 @@ test.describe('RBAC E2E Tests', () => {
 
     expect(response.status()).toBe(204);
 
-    // Verify user no longer has permission
     const checkResponse = await request.post(`${API_BASE_URL}/permissions/rbac/check-access`, {
       headers: {
         Authorization: `Bearer ${regularUserToken}`
@@ -222,8 +214,7 @@ test.describe('RBAC E2E Tests', () => {
   });
 
   test('Scenario 9: Inherited permissions from parent OU', async ({ request }) => {
-    // Create grandchild OU
-    const frontendTeamId = orgUnitId; // From previous tests
+    const frontendTeamId = orgUnitId;
 
     const grandchildResponse = await request.post(`${API_BASE_URL}/permissions/rbac/organizational-units`, {
       headers: {
@@ -237,7 +228,6 @@ test.describe('RBAC E2E Tests', () => {
 
     const grandchildOrgUnit = await grandchildResponse.json();
 
-    // Assign user to grandchild OU
     await request.post(`${API_BASE_URL}/permissions/rbac/user-assignments`, {
       headers: {
         Authorization: `Bearer ${adminToken}`
@@ -248,7 +238,6 @@ test.describe('RBAC E2E Tests', () => {
       }
     });
 
-    // User should inherit permissions from ancestor OUs
     const checkResponse = await request.post(`${API_BASE_URL}/permissions/rbac/check-access`, {
       headers: {
         Authorization: `Bearer ${regularUserToken}`
@@ -264,7 +253,6 @@ test.describe('RBAC E2E Tests', () => {
   });
 
   test('Scenario 10: Role removal revokes permissions', async ({ request }) => {
-    // Remove role assignment
     const response = await request.delete(
       `${API_BASE_URL}/permissions/rbac/role-assignments`,
       {
@@ -281,7 +269,6 @@ test.describe('RBAC E2E Tests', () => {
 
     expect(response.status()).toBe(204);
 
-    // Verify permissions are revoked
     const checkResponse = await request.post(`${API_BASE_URL}/permissions/rbac/check-access`, {
       headers: {
         Authorization: `Bearer ${regularUserToken}`

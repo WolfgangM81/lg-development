@@ -9,7 +9,6 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
 cd "$PROJECT_ROOT"
 
-# Colors
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
@@ -42,7 +41,6 @@ check() {
   fi
 }
 
-# Check repos directory
 echo -e "${YELLOW}📂 Checking repos directory...${NC}"
 check "repos/ exists" "[ -d repos ]"
 
@@ -53,7 +51,6 @@ fi
 
 echo ""
 
-# Check each repo
 if [ -d repos ]; then
   for repo_dir in repos/*/; do
     [ -d "$repo_dir" ] || continue
@@ -67,7 +64,6 @@ if [ -d repos ]; then
     check "README.md exists" "[ -f $repo_dir/README.md ]"
     check ".github/workflows exists" "[ -d $repo_dir/.github/workflows ]"
     
-    # Check for @WolfgangM81 scope in package.json
     if [ -f "$repo_dir/package.json" ]; then
       if grep -q '"name": "@WolfgangM81/' "$repo_dir/package.json" 2>/dev/null; then
         check "Package scoped correctly" "true"
@@ -76,7 +72,6 @@ if [ -d repos ]; then
       fi
     fi
     
-    # Check for workspace:* dependencies (should be replaced)
     if [ -f "$repo_dir/package.json" ]; then
       if grep -q 'workspace:\*' "$repo_dir/package.json" 2>/dev/null; then
         check "No workspace:* deps" "false"
@@ -89,13 +84,11 @@ if [ -d repos ]; then
   done
 fi
 
-# Check dependency graph
 echo -e "${YELLOW}🔍 Checking dependency analysis...${NC}"
 check ".dependency-graph.json exists" "[ -f .dependency-graph.json ]"
 check ".migration-order.txt exists" "[ -f .migration-order.txt ]"
 echo ""
 
-# Check GitHub CLI
 echo -e "${YELLOW}🐙 Checking GitHub CLI...${NC}"
 check "gh CLI installed" "command -v gh"
 if command -v gh > /dev/null 2>&1; then
@@ -109,7 +102,6 @@ if command -v gh > /dev/null 2>&1; then
 fi
 echo ""
 
-# Summary
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo -e "${GREEN}📊 Summary${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"

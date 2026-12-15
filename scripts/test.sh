@@ -19,13 +19,11 @@ FAILED=0
 SKIPPED=0
 TOTAL=0
 
-# Find all repos with tests
 for dir in repos/*/; do
     [ ! -f "$dir/package.json" ] && continue
 
     REPO=$(basename "$dir")
 
-    # Check if repo has test script
     if ! grep -q '"test"' "$dir/package.json" 2>/dev/null; then
         warning "$REPO - no tests"
         ((SKIPPED++))
@@ -37,7 +35,6 @@ for dir in repos/*/; do
     print_step "Testing $REPO"
     echo ""
 
-    # Run tests in Docker
     if (cd "$dir" && docker run --rm \
         -v "$(pwd):/app" \
         -w /app \
@@ -55,7 +52,6 @@ for dir in repos/*/; do
     echo ""
 done
 
-# Summary
 print_header "Test Summary"
 echo "  ${GREEN}✅ Passed:  $PASSED/$TOTAL${NC}"
 echo "  ${RED}❌ Failed:  $FAILED/$TOTAL${NC}"

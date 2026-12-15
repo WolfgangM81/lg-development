@@ -10,13 +10,11 @@ source "${SCRIPT_DIR}/lib/common.sh"
 
 print_header "Installing Build Workflows"
 
-# Packages get package-build workflow
 PACKAGES=(
     "lg-menu-registry"
     "lg-admin-ui"
 )
 
-# Services get service-build workflow (Docker)
 SERVICES=(
     "lg-user-service"
     "lg-permissions-service"
@@ -30,7 +28,6 @@ SERVICES=(
 INSTALLED=0
 SKIPPED=0
 
-# Install package workflows
 print_step "Packages"
 echo ""
 
@@ -45,10 +42,8 @@ for package in "${PACKAGES[@]}"; do
 
     info "Installing package workflow for $package"
 
-    # Create .github/workflows directory
     mkdir -p "$dir/.github/workflows"
 
-    # Copy package build template
     cp templates/package-build.yml.template "$dir/.github/workflows/build.yml"
 
     success "$package - package workflow installed"
@@ -59,7 +54,6 @@ echo ""
 print_step "Services"
 echo ""
 
-# Install service workflows
 for service in "${SERVICES[@]}"; do
     dir="repos/$service"
 
@@ -71,10 +65,8 @@ for service in "${SERVICES[@]}"; do
 
     info "Installing service workflow for $service"
 
-    # Create .github/workflows directory
     mkdir -p "$dir/.github/workflows"
 
-    # Copy service build template
     cp templates/service-build.yml.template "$dir/.github/workflows/build.yml"
 
     success "$service - service workflow installed"

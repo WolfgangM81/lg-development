@@ -2,14 +2,13 @@
  * Swagger/OpenAPI Setup Template
  *
  * Copy this file to each service as src/swagger.ts
- * Update SERVICE_NAME, SERVICE_DESCRIPTION, and PORT
+ * Update SERVICE_NAME, SERVICE_DESCRIPTION, and PORT; add service-specific tags to the tags list
  */
 
 import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
 import { Express } from 'express';
 
-// TODO: Update these values for each service
 const SERVICE_NAME = 'User Service';
 const SERVICE_DESCRIPTION = 'User authentication and management';
 const SERVICE_VERSION = '1.0.0';
@@ -195,7 +194,6 @@ const options: swaggerJsdoc.Options = {
         name: 'Health',
         description: 'Service health check endpoints'
       },
-      // TODO: Add service-specific tags
     ]
   },
   apis: [
@@ -208,13 +206,11 @@ const options: swaggerJsdoc.Options = {
 const swaggerSpec = swaggerJsdoc(options);
 
 export function setupSwagger(app: Express): void {
-  // Serve swagger JSON
   app.get('/api-docs.json', (req, res) => {
     res.setHeader('Content-Type', 'application/json');
     res.send(swaggerSpec);
   });
 
-  // Serve Swagger UI
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
     customCss: '.swagger-ui .topbar { display: none }',
     customSiteTitle: `${SERVICE_NAME} API Documentation`

@@ -6,7 +6,6 @@
 
 set -euo pipefail
 
-# Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -17,7 +16,6 @@ echo -e "${BLUE}🔧 Installing GitHub Actions CI/CD Workflows${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 
-# Check if we're in the right directory
 if [[ ! -d "repos" ]]; then
     echo -e "${RED}❌ Error: Must run from lg-development root directory${NC}"
     exit 1
@@ -43,7 +41,6 @@ install_workflow() {
 echo -e "${GREEN}Installing workflows for services...${NC}"
 echo ""
 
-# Install service workflows
 for SERVICE in repos/services/lg-*; do
     if [[ ! -d "$SERVICE" ]]; then
         continue
@@ -61,7 +58,6 @@ done
 echo -e "${GREEN}Installing workflows for packages...${NC}"
 echo ""
 
-# Install package workflows
 for PACKAGE in repos/packages/lg-*; do
     if [[ ! -d "$PACKAGE" ]]; then
         continue
@@ -78,7 +74,6 @@ done
 echo -e "${GREEN}Installing workflows for UI apps...${NC}"
 echo ""
 
-# Install UI workflows
 for UI_APP in repos/ui/lg-*; do
     if [[ ! -d "$UI_APP" ]]; then
         continue

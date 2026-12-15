@@ -13,7 +13,6 @@ source "${SCRIPT_DIR}/lib/common.sh"
 
 print_header "Starting Services"
 
-# Step 1: Check docker-compose.yml exists
 if [ ! -f "${ROOT_DIR}/docker-compose.yml" ]; then
     warning "docker-compose.yml not found!"
     echo ""
@@ -25,12 +24,10 @@ if [ ! -f "${ROOT_DIR}/docker-compose.yml" ]; then
     fi
 fi
 
-# Step 2: Detect free ports
 print_step "Detecting available ports..."
 bash "${SCRIPT_DIR}/lib/detect-ports.sh"
 echo ""
 
-# Step 3: Load environment
 if [ -f "${ROOT_DIR}/.env" ]; then
     set -a
     source "${ROOT_DIR}/.env"
@@ -43,12 +40,10 @@ if [ -f "${ROOT_DIR}/.env.ports" ]; then
     set +a
 fi
 
-# Build DATABASE_URL and REDIS_URL from components
 export DATABASE_URL="postgres://${POSTGRES_USER:-licenseguard}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-licenseguard}"
 export REDIS_URL="redis://:${REDIS_PASSWORD:-changeme}@redis:6379"
 export NODE_ENV="${NODE_ENV:-development}"
 
-# Step 4: Start all services
 print_step "Starting all services..."
 docker compose \
     --env-file "${ROOT_DIR}/.env" \
@@ -57,7 +52,6 @@ docker compose \
 
 echo ""
 
-# Step 5: Show status
 print_step "Service Status"
 echo ""
 
@@ -65,7 +59,6 @@ docker ps --filter "name=lg-" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}
 
 echo ""
 
-# Step 6: Print access info
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "  Access Services"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

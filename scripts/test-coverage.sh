@@ -14,7 +14,6 @@ if [ ! -d repos ]; then
     die "repos/ not found! Run 'make prepare' first"
 fi
 
-# Create coverage directory
 COVERAGE_DIR="coverage"
 mkdir -p "$COVERAGE_DIR"
 
@@ -23,13 +22,11 @@ FAILED=0
 SKIPPED=0
 TOTAL=0
 
-# Test each repo
 for dir in repos/*/; do
     [ ! -f "$dir/package.json" ] && continue
 
     REPO=$(basename "$dir")
 
-    # Check if repo has test script
     if ! grep -q '"test"' "$dir/package.json" 2>/dev/null; then
         warning "$REPO - no tests"
         ((SKIPPED++))
@@ -41,7 +38,6 @@ for dir in repos/*/; do
     print_step "Testing $REPO (with coverage)"
     echo ""
 
-    # Check for coverage script
     HAS_COVERAGE=false
     if grep -q '"test:coverage"' "$dir/package.json" 2>/dev/null; then
         TEST_CMD="npm run test:coverage"
@@ -53,7 +49,6 @@ for dir in repos/*/; do
         TEST_CMD="npm test -- --coverage"
     fi
 
-    # Run tests with coverage
     if (cd "$dir" && docker run --rm \
         -v "$(pwd):/app" \
         -v "$(pwd)/../$COVERAGE_DIR/$REPO:/app/coverage" \
@@ -64,7 +59,6 @@ for dir in repos/*/; do
         success "$REPO - tests passed"
         ((PASSED++))
 
-        # Copy coverage if it exists
         if [ -d "$dir/coverage" ]; then
             cp -r "$dir/coverage" "$COVERAGE_DIR/$REPO"
             info "Coverage saved to $COVERAGE_DIR/$REPO"
@@ -78,11 +72,9 @@ for dir in repos/*/; do
     echo ""
 done
 
-# Generate aggregate coverage report
 if [ $PASSED -gt 0 ]; then
     print_step "Generating aggregate coverage report"
 
-    # Create index.html with links to all coverage reports
     cat > "$COVERAGE_DIR/index.html" << EOF
 <!DOCTYPE html>
 <html>
@@ -144,7 +136,6 @@ EOF
     info "Open with: open $COVERAGE_DIR/index.html"
 fi
 
-# Summary
 echo ""
 print_header "Test Summary"
 echo "  ${GREEN}✅ Passed:  $PASSED/$TOTAL${NC}"

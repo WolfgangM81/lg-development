@@ -10,12 +10,10 @@ source "${SCRIPT_DIR}/lib/common.sh"
 
 print_header "Setting up GitHub Packages Registry"
 
-# Check GitHub CLI is authenticated
 if ! gh auth status > /dev/null 2>&1; then
     die "GitHub CLI not authenticated! Run: gh auth login"
 fi
 
-# Get GitHub token
 GITHUB_TOKEN=$(gh auth token)
 
 if [ -z "$GITHUB_TOKEN" ]; then
@@ -30,7 +28,6 @@ info "Token: ${GITHUB_TOKEN:0:10}..."
 CONFIGURED=0
 SKIPPED=0
 
-# Configure all repos
 for dir in repos/*/; do
     [ ! -f "$dir/package.json" ] && continue
 
@@ -38,7 +35,6 @@ for dir in repos/*/; do
 
     print_step "Configuring $REPO"
 
-    # Create .npmrc
     cat > "$dir/.npmrc" << EOF
 # GitHub Packages Registry Configuration
 @wolfgangm81:registry=https://npm.pkg.github.com
@@ -51,7 +47,6 @@ registry=https://registry.npmjs.org/
 always-auth=true
 EOF
 
-    # Add .npmrc to .gitignore if not already there
     if [ -f "$dir/.gitignore" ]; then
         if ! grep -q "^\.npmrc$" "$dir/.gitignore"; then
             echo ".npmrc" >> "$dir/.gitignore"
@@ -60,7 +55,6 @@ EOF
         echo ".npmrc" > "$dir/.gitignore"
     fi
 
-    # Create .npmrc.example (safe to commit)
     cat > "$dir/.npmrc.example" << EOF
 # GitHub Packages Registry Configuration
 @wolfgangm81:registry=https://npm.pkg.github.com

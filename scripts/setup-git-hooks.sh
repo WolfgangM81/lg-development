@@ -10,7 +10,6 @@ source "${SCRIPT_DIR}/lib/common.sh"
 
 print_header "Setting up Git Hooks"
 
-# Packages to configure
 PACKAGES=(
     "lg-menu-registry"
     "lg-admin-ui"
@@ -32,7 +31,6 @@ for package in "${PACKAGES[@]}"; do
 
     print_step "Configuring $package"
 
-    # Add husky to devDependencies
     if command -v jq > /dev/null 2>&1; then
         jq '.devDependencies += {
             "husky": "^9.0.0"
@@ -42,11 +40,9 @@ for package in "${PACKAGES[@]}"; do
         mv "$dir/package.json.tmp" "$dir/package.json"
     fi
 
-    # Create .husky directory
     mkdir -p "$dir/.husky"
     mkdir -p "$dir/.husky/_"
 
-    # Create husky init script first
     cat > "$dir/.husky/_/husky.sh" << 'EOF'
 #!/bin/sh
 if [ -z "$husky_skip_init" ]; then
@@ -82,12 +78,10 @@ fi
 EOF
     chmod +x "$dir/.husky/_/husky.sh"
 
-    # Copy hooks (after husky.sh exists)
     cp templates/husky-pre-commit "$dir/.husky/pre-commit"
     cp templates/husky-pre-push "$dir/.husky/pre-push"
     cp templates/husky-commit-msg "$dir/.husky/commit-msg"
 
-    # Make hooks executable
     chmod +x "$dir/.husky/pre-commit"
     chmod +x "$dir/.husky/pre-push"
     chmod +x "$dir/.husky/commit-msg"
